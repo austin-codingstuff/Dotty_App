@@ -1,5 +1,9 @@
 package com.zybooks.dotty
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
@@ -8,6 +12,7 @@ import android.graphics.Path
 import android.util.AttributeSet
 import android.view.View
 import android.view.MotionEvent
+import android.view.animation.AccelerateInterpolator
 
 enum class DotSelectionStatus {
     First, Additional, Last
@@ -30,6 +35,7 @@ class DotsView(context: Context, attrs: AttributeSet) :
     private var cellHeight = 0
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pathPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var animatorSet = AnimatorSet()
 
     init {
         pathPaint.strokeWidth = 10f
@@ -120,5 +126,37 @@ class DotsView(context: Context, attrs: AttributeSet) :
                 }
             }
         }
+    }
+
+    fun animateDots() {
+
+        // For storing multiple animations
+        val animationList = mutableListOf<Animator>()
+
+        // Get an animation to make selected dots disappear
+        animationList.add(getDisappearingAnimator())
+
+        // Play animations (just one right now) together, then reset radius to full size
+        animatorSet = AnimatorSet()
+        animatorSet.playTogether(animationList)
+        animatorSet.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                resetDots()
+            }
+        })
+        animatorSet.start()
+    }
+
+    private fun getDisappearingAnimator(): ValueAnimator {
+        val animator = ValueAnimator.ofFloat(1f, 0f)
+        animator.duration = 100
+        animator.interpolator = AccelerateInterpolator()
+        animator.addUpdateListener { animation: ValueAnimator ->
+            for (dot in dotsGame.selectedDots) {
+                dot.radius = DOT_RADIUS * animation.animatedValue as Float
+            }
+            invalidate()
+        }
+        return animator
     }
 }
