@@ -26,6 +26,7 @@ class DotsView(context: Context, attrs: AttributeSet) :
 
     interface DotsGridListener {
         fun onDotSelected(dot: Dot, status: DotSelectionStatus)
+        fun onAnimationFinished()
     }
 
     private val dotsGame = DotsGame.getInstance()
@@ -64,26 +65,28 @@ class DotsView(context: Context, attrs: AttributeSet) :
             }
         }
 
-        // Draw connector between selected dots
-        val selectedDots = dotsGame.selectedDots
-        if (selectedDots.isNotEmpty()) {
-            dotPath.reset()
-            var dot = selectedDots[0]
-            dotPath.moveTo(dot.centerX, dot.centerY)
-            for (i in 1 until selectedDots.size) {
-                dot = selectedDots[i]
-                dotPath.lineTo(dot.centerX, dot.centerY)
+        if (!animatorSet.isRunning) {
+            // Draw connector between selected dots
+            val selectedDots = dotsGame.selectedDots
+            if (selectedDots.isNotEmpty()) {
+                dotPath.reset()
+                var dot = selectedDots[0]
+                dotPath.moveTo(dot.centerX, dot.centerY)
+                for (i in 1 until selectedDots.size) {
+                    dot = selectedDots[i]
+                    dotPath.lineTo(dot.centerX, dot.centerY)
+                }
+                pathPaint.color = dotColors[dot.color]
+                canvas.drawPath(dotPath, pathPaint)
             }
-            pathPaint.color = dotColors[dot.color]
-            canvas.drawPath(dotPath, pathPaint)
         }
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
 
-        // Only execute when a listener exists
-        if (gridListener == null) return true
+        // Only execute when a listener exists and the animations aren't running
+        if (gridListener == null || animatorSet.isRunning) return true
 
         // Determine which dot is touched
         val col = event.x.toInt() / cellWidth
@@ -158,6 +161,7 @@ class DotsView(context: Context, attrs: AttributeSet) :
         animatorSet.addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
                 resetDots()
+                gridListener?.onAnimationFinished()
             }
         })
         animatorSet.start()
