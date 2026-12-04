@@ -13,6 +13,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.MotionEvent
 import android.view.animation.AccelerateInterpolator
+import android.view.animation.BounceInterpolator
 
 enum class DotSelectionStatus {
     First, Additional, Last
@@ -136,6 +137,21 @@ class DotsView(context: Context, attrs: AttributeSet) :
         // Get an animation to make selected dots disappear
         animationList.add(getDisappearingAnimator())
 
+        for (dot in dotsGame.lowestSelectedDots) {
+            var rowsToMove = 1
+            for (row in dot.row - 1 downTo 0) {
+                val dotToMove = dotsGame.getDot(row, dot.col)
+                dotToMove?.let {
+                    if (it.isSelected) {
+                        rowsToMove++
+                    } else {
+                        val targetY = it.centerY + rowsToMove * cellHeight
+                        animationList.add(getFallingAnimator(it, targetY))
+                    }
+                }
+            }
+        }
+
         // Play animations (just one right now) together, then reset radius to full size
         animatorSet = AnimatorSet()
         animatorSet.playTogether(animationList)
@@ -155,6 +171,17 @@ class DotsView(context: Context, attrs: AttributeSet) :
             for (dot in dotsGame.selectedDots) {
                 dot.radius = DOT_RADIUS * animation.animatedValue as Float
             }
+            invalidate()
+        }
+        return animator
+    }
+
+    private fun getFallingAnimator(dot: Dot, destinationY: Float): ValueAnimator {
+        val animator = ValueAnimator.ofFloat(dot.centerY, destinationY)
+        animator.duration = 300
+        animator.interpolator = BounceInterpolator()
+        animator.addUpdateListener { animation: ValueAnimator ->
+            dot.centerY = animation.animatedValue as Float
             invalidate()
         }
         return animator
